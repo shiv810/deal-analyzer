@@ -1,0 +1,128 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Document {
+  id            String   @id @default(uuid())
+  filename      String
+  originalName  String
+  fileSize      Int
+  mimeType      String
+  uploadedAt    DateTime @default(now())
+  processedAt   DateTime?
+  status        String   @default("pending")
+  textContent   String?
+  documentType  String
+  
+  petitions     Petition[]
+  
+  @@index([uploadedAt])
+  @@index([status])
+}
+
+model Developer {
+  id                String   @id @default(uuid())
+  name              String   @unique
+  contactInfo       String?
+  totalPetitions    Int      @default(0)
+  successRate       Float    @default(0.0)
+  averageProjectSize Float   @default(0.0)
+  firstSeenAt       DateTime @default(now())
+  lastActivityAt    DateTime @default(now())
+  
+  specializationAreas String?
+  commonPatterns     String?
+  riskProfile        String   @default("unknown") 
+  petitions          Petition[]
+  insights           DeveloperInsight[]
+  
+  @@index([name])
+  @@index([lastActivityAt])
+}
+
+model Petition {
+  id                  String   @id @default(uuid())
+  petitionNumber      String?  @unique
+  title               String
+  description         String?
+  submissionDate      DateTime
+  status              String   @default("pending") 
+  petitionType        String
+  address             String?
+  parcelId            String?
+  jurisdiction        String?
+  currentZoning       String?
+  proposedZoning      String?
+  lotSize             Float?
+  proposedUnits       Int?
+  typeConfidence      Float    @default(0.5)
+  classificationReason String?
+  developerId         String?
+  developer           Developer? @relation(fields: [developerId], references: [id])
+  documentId          String
+  document            Document   @relation(fields: [documentId], references: [id])
+  insights            PetitionInsight[]
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  @@index([submissionDate])
+  @@index([status])
+  @@index([petitionType])
+  @@index([developerId])
+}
+
+model DeveloperInsight {
+  id              String   @id @default(uuid())
+  developerId     String
+  developer       Developer @relation(fields: [developerId], references: [id])
+  insightType     String
+  title           String
+  description     String
+  confidence      Float    @default(0.5)
+  impact          String   @default("medium") 
+  evidenceCount   Int      @default(1)
+  dataPoints      String?  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([developerId])
+  @@index([insightType])
+}
+
+model PetitionInsight {
+  id              String   @id @default(uuid())
+  petitionId      String
+  petition        Petition @relation(fields: [petitionId], references: [id])
+  insightType     String
+  title           String
+  description     String
+  confidence      Float    @default(0.5)
+  relatedData     String?  
+  createdAt       DateTime @default(now())
+  @@index([petitionId])
+  @@index([insightType])
+}
+
+model SystemIntelligence {
+  id              String   @id @default(uuid())
+  category        String   
+  title           String
+  description     String
+  confidence      Float    @default(0.5)
+  jurisdiction    String?
+  timeframe       String?
+  sampleSize      Int      @default(0)
+  metrics         String?  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([category])
+  @@index([createdAt])
+}
